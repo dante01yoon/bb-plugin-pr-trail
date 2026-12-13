@@ -1,0 +1,29 @@
+name: Bug report
+description: Something PR Trail shows or does is wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: The command the thread ran (for example `gh pr create ...`) and its output, with private details removed.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: bb version (`bb --version`), PR Trail version, and `gh --version`.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Plugin log
+      description: Output of `bb plugin logs pr-trail -n 50`, with tokens and private URLs removed.
+      render: text

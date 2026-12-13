@@ -1,0 +1,85 @@
+{
+  "name": "bb-plugin-pr-trail",
+  "version": "0.1.0",
+  "description": "Shows every GitHub pull request a bb thread opened, with live checks, review and merge status.",
+  "type": "module",
+  "license": "MIT",
+  "author": "dante01yoon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dante01yoon/bb-plugin-pr-trail.git"
+  },
+  "homepage": "https://github.com/dante01yoon/bb-plugin-pr-trail#readme",
+  "bugs": {
+    "url": "https://github.com/dante01yoon/bb-plugin-pr-trail/issues"
+  },
+  "keywords": [
+    "bb-plugin",
+    "github",
+    "pull-requests",
+    "pr-status",
+    "ci",
+    "code-review"
+  ],
+  "engines": {
+    "bb": ">=0.51",
+    "bbPluginSdk": ">=0.6.216"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "bb plugin build",
+    "check": "npm run typecheck && npm test"
+  },
+  "bb": {
+    "name": "PR Trail",
+    "description": "See every pull request a thread opened, with checks, reviews and merge state updating live beside the chat.",
+    "branding": {
+      "icon": "./assets/icon.svg"
+    },
+    "server": "./server.ts",
+    "host": "./host.ts",
+    "app": "./app.tsx",
+    "skills": [
+      "skills"
+    ]
+  },
+  "bbMarketplace": {
+    "category": "code-and-reviews",
+    "secondaryCategories": [
+      "thread-content"
+    ],
+    "screenshots": []
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.216",
+    "@pierre/diffs": "~1.2.12",
+    "@radix-ui/react-alert-dialog": "^1.2.1",
+    "@radix-ui/react-context-menu": "^2.4.1",
+    "@radix-ui/react-dialog": "^1.3.1",
+    "@radix-ui/react-dropdown-menu": "^2.2.1",
+    "@radix-ui/react-hover-card": "^1.2.1",
+    "@radix-ui/react-menubar": "^1.2.1",
+    "@radix-ui/react-navigation-menu": "^1.4.1",
+    "@radix-ui/react-popover": "^1.3.1",
+    "@radix-ui/react-select": "^2.4.1",
+    "@radix-ui/react-tooltip": "^1.4.1",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "better-sqlite3": "^12.0.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cron-parser": "^5.5.0",
+    "hono": "^4.11.9",
+    "sonner": "^1.7.4",
+    "tailwind-merge": "^3.7.0",
+    "typescript": "^5.7.0",
+    "vaul": "^1.1.2",
+    "vitest": "^3.2.7"
+  }
+}
