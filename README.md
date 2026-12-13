@@ -16,7 +16,7 @@ In bb, open the plugin store and search for **PR Trail**, or run:
 bb plugin install pr-trail
 ```
 
-You need the GitHub CLI signed in (`gh auth login`) on each machine whose threads you want status for.
+You need the GitHub CLI signed in (`gh auth login`) on each machine whose threads you want status for. For GitHub Enterprise Server, sign in to that host too: `gh auth login --hostname github.example.com`.
 
 ## What it shows
 
