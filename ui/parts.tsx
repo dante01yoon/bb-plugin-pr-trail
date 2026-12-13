@@ -37,18 +37,29 @@ export function PrStateIcon({ pr }: { pr: ThreadPr }) {
   return <Icon name={state.icon} className={`size-3.5 shrink-0 ${state.className}`} aria-label={state.label} />;
 }
 
-export function PrLabel({ pr }: { pr: ThreadPr }) {
+/** `repo` from an `owner/repo#123` name. */
+export function repoOf(pr: ThreadPr): string {
+  return pr.name.slice(pr.name.indexOf("/") + 1, pr.name.lastIndexOf("#"));
+}
+
+/** `#123 Title`, prefixed with the repo when the list spans several repos. */
+export function PrLabel({ pr, showRepo }: { pr: ThreadPr; showRepo: boolean }) {
   const number = pr.name.slice(pr.name.lastIndexOf("#"));
-  const repo = pr.name.slice(pr.name.indexOf("/") + 1, pr.name.lastIndexOf("#"));
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1.5">
       <span className="shrink-0 font-mono tabular-nums">
-        <span className="text-muted-foreground">{repo}</span>
+        {showRepo ? <span className="text-muted-foreground">{repoOf(pr)}</span> : null}
         {number}
       </span>
       {pr.status?.title ? <span className="min-w-0 truncate text-muted-foreground">{pr.status.title}</span> : null}
     </span>
   );
+}
+
+/** The repo shared by every PR in the list, or null when they span several. */
+export function sharedRepo(prs: readonly ThreadPr[]): string | null {
+  const repos = new Set(prs.map(repoOf));
+  return repos.size === 1 ? [...repos][0]! : null;
 }
 
 export function PrShortStatus({ pr }: { pr: ThreadPr }) {
@@ -112,7 +123,7 @@ export function RefreshButton({ threadId }: { threadId: string }) {
       disabled={refresh.isPending}
       onClick={() => void refresh.mutate({ threadId }).catch(() => undefined)}
     >
-      <Icon name="RefreshCw" className={`size-3 ${refresh.isPending ? "animate-spin" : ""}`} aria-hidden />
+      <Icon name="RotateCcw" className={`size-3 ${refresh.isPending ? "animate-spin" : ""}`} aria-hidden />
     </button>
   );
 }

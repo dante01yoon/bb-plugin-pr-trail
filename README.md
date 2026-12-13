@@ -20,6 +20,8 @@ bb plugin install pr-trail
 
 You need the GitHub CLI signed in (`gh auth login`) on each machine whose threads you want status for.
 
+PR Trail reads status from github.com only, unless you add GitHub Enterprise Server hostnames to the **GitHub Enterprise hosts** setting. That keeps a PR link pointing at some other host from receiving your `gh` credentials.
+
 ## What it shows
 
 | Surface | What you see |

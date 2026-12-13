@@ -40,7 +40,15 @@ afterEach(async () => {
   dispose = null;
 });
 
-async function setup(events: unknown[]) {
+type HostReply = (refs: { url: string }[]) => unknown;
+const okReply: HostReply = (refs) => ({
+  ok: true,
+  lookups: refs.map((ref) => openStatus(ref.url, `PR ${ref.url.split("/").pop()}`)),
+  rateLimit: { remaining: 4900, resetAt: "2026-12-13T17:00:00Z" },
+  warning: null,
+});
+
+async function setup(events: unknown[], reply: HostReply = okReply) {
   const listCalls: (string | undefined)[] = [];
   const hostCalls: { hostId: string; refs: { url: string }[] }[] = [];
   const { bb, harness } = createFakePluginHost({
@@ -58,16 +66,12 @@ async function setup(events: unknown[]) {
         experimental_listAncestors: async () => ({ threads: [{ threadId: "thr_1", ancestorIds: [] }] }),
       },
       system: { config: async () => ({ primaryHostId: "host_main" }) },
+      plugins: { getSettings: async () => ({ ok: true, schema: {}, values: { showPullRequest: true } }) },
     } as never,
     experimental_callHostRpc: async ({ input, hostId }) => {
       const { refs } = input as { refs: { url: string }[] };
       hostCalls.push({ hostId, refs });
-      return {
-        ok: true,
-        lookups: refs.map((ref) => openStatus(ref.url, `PR ${ref.url.split("/").pop()}`)),
-        rateLimit: { remaining: 4900, resetAt: "2026-12-13T17:00:00Z" },
-        warning: null,
-      };
+      return reply(refs) as never;
     },
   });
   await plugin(bb);
@@ -122,5 +126,44 @@ describe("pr-trail server", () => {
     const { harness } = await setup([]);
     const result = await harness.behavior.callAgentTool("pr_trail_add", { url: MANUAL }, { threadId: "thr_1" } as never);
     expect(JSON.stringify(result)).toContain("Added: acme/api#12");
+  });
+
+  it("never sends a PR on an unlisted host to gh", async () => {
+    const { harness, hostCalls } = await setup([]);
+    await harness.behavior.runCli(["add", "https://evil.example/acme/api/pull/1", "--thread", "thr_1"]);
+    const result = await harness.behavior.runCli(["list", "--thread", "thr_1"]);
+    expect(hostCalls).toEqual([]);
+    expect(result.stdout).toContain("not an allowed GitHub host");
+  });
+
+  it("splits more than 40 PRs into several host calls", async () => {
+    const { harness, hostCalls } = await setup([]);
+    for (let n = 1; n <= 45; n++) await harness.behavior.runCli(["add", `${MANUAL.slice(0, -2)}${n}`, "--thread", "thr_1"]);
+    await harness.behavior.runCli(["list", "--thread", "thr_1"]);
+    expect(hostCalls.map((call) => call.refs.length)).toEqual([40, 5]);
+  });
+
+  it("backs off after a failed read instead of asking again", async () => {
+    const { harness, hostCalls } = await setup([], () => ({ ok: false, message: "gh: not logged in", rateLimited: false }));
+    await harness.behavior.runCli(["add", MANUAL, "--thread", "thr_1"]);
+    const first = await harness.behavior.runCli(["list", "--thread", "thr_1"]);
+    await harness.behavior.callRpc("threadPullRequests", { keys: ["thr_1"] });
+    expect(first.stdout).toContain("gh: not logged in");
+    expect(hostCalls).toHaveLength(1);
+  });
+
+  it("serves sidebar badges from cache without reading GitHub", async () => {
+    const { harness, hostCalls } = await setup([]);
+    await harness.behavior.runCli(["add", MANUAL, "--thread", "thr_1"]);
+    const rows = (await harness.behavior.callRpc("threadBadges", { keys: ["thr_1"] })) as Record<string, { prs: unknown[] }>;
+    expect(rows.thr_1?.prs).toHaveLength(1);
+    expect(hostCalls).toEqual([]);
+  });
+
+  it("stops queued batches once GitHub reports a rate limit", async () => {
+    const { harness, hostCalls } = await setup([], () => ({ ok: false, message: "API rate limit exceeded", rateLimited: true }));
+    for (let n = 1; n <= 45; n++) await harness.behavior.runCli(["add", `${MANUAL.slice(0, -2)}${n}`, "--thread", "thr_1"]);
+    await harness.behavior.runCli(["list", "--thread", "thr_1"]);
+    expect(hostCalls).toHaveLength(1);
   });
 });

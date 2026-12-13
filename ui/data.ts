@@ -10,7 +10,7 @@ export function useThreadPrs(threadId: string, environmentId: string | null): Th
   const shownElsewhere = useEnvironmentPrUrl(environmentId);
   const row = data?.[threadId];
   return useMemo(() => {
-    if (!row || shownElsewhere === null) return row;
+    if (!row || !row.dedupeEnvironmentPr || shownElsewhere === null) return row;
     return { ...row, prs: row.prs.filter((pr: ThreadPr) => pr.url !== shownElsewhere) };
   }, [row, shownElsewhere]);
 }

@@ -21,5 +21,5 @@ Status comes from one batched `gh api graphql` request per machine, run on the m
 
 ## Requirements
 
-- The GitHub CLI (`gh`), signed in with `gh auth login`, on each machine whose threads you want status for. GitHub Enterprise Server works when `gh` is signed in to that host.
+- The GitHub CLI (`gh`), signed in with `gh auth login`, on each machine whose threads you want status for. GitHub Enterprise Server works when `gh` is signed in to that host and the host is listed in the GitHub Enterprise hosts setting.
 - Nothing else: no token setting, no external service beyond GitHub.

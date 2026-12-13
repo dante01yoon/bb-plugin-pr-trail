@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_RECORD,
+  MAX_PRS_PER_THREAD,
   SCAN_MAX_PAGES,
   SCAN_PAGE_SIZE,
   addPr,
@@ -71,16 +72,26 @@ describe("scanEvents", () => {
 
 describe("addPr and removePr", () => {
   it("keeps a removed PR out of detection but lets a person add it back", () => {
-    const removed = removePr(addPr(EMPTY_RECORD, A, "detected", 1), A);
+    const removed = removePr(addPr(EMPTY_RECORD, A, "detected", 1).record, A);
     expect(removed.prs).toEqual([]);
-    expect(addPr(removed, A, "detected", 2)).toBe(removed);
-    const readded = addPr(removed, A, "manual", 3);
+    expect(addPr(removed, A, "detected", 2)).toEqual({ record: removed, added: false });
+    const readded = addPr(removed, A, "manual", 3).record;
     expect(readded.prs).toEqual([{ url: A, source: "manual", addedAt: 3 }]);
     expect(readded.removed).toEqual([]);
   });
 
   it("does not duplicate a PR that is already listed", () => {
-    const once = addPr(EMPTY_RECORD, A, "detected", 1);
-    expect(addPr(once, A, "manual", 2).prs).toHaveLength(1);
+    const once = addPr(EMPTY_RECORD, A, "detected", 1).record;
+    expect(addPr(once, A, "manual", 2)).toMatchObject({ added: false, record: { prs: [{ url: A }] } });
+  });
+
+  it("reports an addition at the size cap, which evicts the oldest PR", () => {
+    let record = EMPTY_RECORD;
+    for (let i = 1; i <= MAX_PRS_PER_THREAD; i += 1) record = addPr(record, `${A}${i}`, "detected", i).record;
+    const result = addPr(record, B, "manual", 999);
+    expect(result.added).toBe(true);
+    expect(result.record.prs).toHaveLength(MAX_PRS_PER_THREAD);
+    expect(result.record.prs.at(-1)?.url).toBe(B);
+    expect(result.record.prs[0]?.url).toBe(`${A}2`);
   });
 });

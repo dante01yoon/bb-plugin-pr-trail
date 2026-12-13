@@ -14,6 +14,11 @@ export const clientContract = defineRpcContract({
     output: trusted<Record<string, ThreadPrs>>(),
     keyTags: (key) => [threadTag(key)],
   },
+  threadBadges: {
+    input: trusted<{ keys: string[] }>(),
+    output: trusted<Record<string, ThreadPrs>>(),
+    keyTags: (key) => [threadTag(key)],
+  },
   refresh: { input: trusted<{ threadId: string }>(), output: trusted<{ ok: true }>() },
   remove: { input: trusted<{ threadId: string; url: string }>(), output: trusted<{ removed: boolean }>() },
 });

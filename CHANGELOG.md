@@ -12,4 +12,5 @@ First release.
 - Status from one batched `gh api graphql` query per machine and GitHub host, run on the thread's machine: state, checks, review decision and conflicts.
 - Cache of 60 seconds for open PRs and one hour for merged or closed ones, refreshed only while the thread is on screen, with a pause when GitHub's rate limit runs low.
 - Opened PRs section in the thread context card and Info tab, a composer banner summary for narrow panes, and a sidebar count badge.
-- Skips the PR that GitHub PR Status already shows for the thread's environment branch.
+- Reads status from github.com and from GitHub Enterprise hosts you list in the settings, never from other hosts.
+- Skips the PR that GitHub PR Status already shows for the thread's environment branch, when that plugin is set to show it.

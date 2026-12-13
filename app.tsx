@@ -25,6 +25,7 @@ import {
   RemoveButton,
   needsAction,
   prTooltip,
+  sharedRepo,
   useOpenUrl,
 } from "./ui/parts";
 
@@ -34,18 +35,28 @@ const LIST_LIMIT = 5;
 function StatusError({ message }: { message: string }) {
   return (
     <p className="flex items-start gap-1.5 px-1 py-1 text-xs text-muted-foreground" title={message}>
-      <Icon name="TriangleAlert" className="mt-0.5 size-3 shrink-0 text-attention" aria-hidden />
+      <Icon name="AlertTriangle" className="mt-0.5 size-3 shrink-0 text-attention" aria-hidden />
       <span className="line-clamp-2">Status unavailable: {message}</span>
     </p>
   );
+}
+
+function RepoAccessory({ repo }: { repo: string | null }) {
+  return repo === null ? null : <span className="min-w-0 truncate text-xs text-muted-foreground">{repo}</span>;
 }
 
 function CardSection({ threadId, environment }: ExperimentalThreadContextCardProps) {
   const data = useThreadPrs(threadId, environment?.id ?? null);
   const open = useOpenUrl();
   if (!data || data.prs.length === 0) return null;
+  const repo = sharedRepo(data.prs);
   return (
-    <InfoSection label={SECTION_LABEL} count={data.prs.length} trailing={<RefreshButton threadId={threadId} />}>
+    <InfoSection
+      label={SECTION_LABEL}
+      count={data.prs.length}
+      accessory={<RepoAccessory repo={repo} />}
+      trailing={<RefreshButton threadId={threadId} />}
+    >
       <InfoList
         items={data.prs}
         getKey={(pr) => pr.url}
@@ -54,7 +65,7 @@ function CardSection({ threadId, environment }: ExperimentalThreadContextCardPro
           <li className="list-none">
             <ThreadContextCardRow
               leading={<PrStateIcon pr={pr} />}
-              label={<PrLabel pr={pr} />}
+              label={<PrLabel pr={pr} showRepo={repo === null} />}
               title={prTooltip(pr)}
               trailing={<PrShortStatus pr={pr} />}
               action={<RemoveButton threadId={threadId} pr={pr} />}
@@ -72,8 +83,14 @@ function InfoTabSection({ threadId, environment }: ExperimentalThreadInfoProps) 
   const data = useThreadPrs(threadId, environment?.id ?? null);
   const open = useOpenUrl();
   if (!data || data.prs.length === 0) return null;
+  const repo = sharedRepo(data.prs);
   return (
-    <InfoSection label={SECTION_LABEL} count={data.prs.length} trailing={<RefreshButton threadId={threadId} />}>
+    <InfoSection
+      label={SECTION_LABEL}
+      count={data.prs.length}
+      accessory={<RepoAccessory repo={repo} />}
+      trailing={<RefreshButton threadId={threadId} />}
+    >
       <InfoList
         items={data.prs}
         getKey={(pr) => pr.url}
@@ -81,7 +98,7 @@ function InfoTabSection({ threadId, environment }: ExperimentalThreadInfoProps) 
         renderItem={(pr) => (
           <InfoListRow
             leading={<PrStateIcon pr={pr} />}
-            name={<PrLabel pr={pr} />}
+            name={<PrLabel pr={pr} showRepo={repo === null} />}
             title={prTooltip(pr)}
             trailing={<PrShortStatus pr={pr} />}
             onSelect={() => open(pr.url)}
@@ -136,6 +153,7 @@ function BannerDetails({ threadId, environment, isExpanded, onToggle, collapseRe
   const data = useThreadPrs(threadId, environment?.id ?? null);
   const open = useOpenUrl();
   if (!isExpanded || !data) return null;
+  const showRepo = sharedRepo(data.prs) === null;
   return (
     <div className="flex flex-col gap-0.5 px-1 pb-1 text-xs">
       <ul className="flex flex-col">
@@ -148,7 +166,7 @@ function BannerDetails({ threadId, environment, isExpanded, onToggle, collapseRe
               className="flex w-full min-w-0 items-center gap-2 rounded px-1 py-1 text-left text-foreground transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <PrStateIcon pr={pr} />
-              <PrLabel pr={pr} />
+              <PrLabel pr={pr} showRepo={showRepo} />
               <PrShortStatus pr={pr} />
             </button>
           </li>
@@ -175,7 +193,7 @@ function useRowData({ threads }: ExperimentalThreadRowMetadataDataInput): RowDat
   const keys = threads.map((thread) => thread.id);
   return useRpcKeyedQuery({
     contract: rpcContract,
-    method: "threadPullRequests",
+    method: "threadBadges",
     keys,
     enabled: keys.length > 0,
   }).data;

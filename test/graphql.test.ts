@@ -61,6 +61,12 @@ describe("parseResponse", () => {
     expect(error).toBe("Bad credentials");
   });
 
+  it("keeps the message of a REST-style failure such as a rate limit", () => {
+    const { lookups, error } = parseResponse({ message: "API rate limit exceeded for user" }, [{ url: "u0" }]);
+    expect(lookups).toEqual([null]);
+    expect(error).toBe("API rate limit exceeded for user");
+  });
+
   it("maps check counts to failing, pending and draft states", () => {
     const pr = (counts: { state: string; count: number }[], rollup: string, extra: object = {}) => ({
       data: {
@@ -101,5 +107,27 @@ describe("parseResponse", () => {
     const draft = read(pr([], "SUCCESS", { isDraft: true, mergeable: "CONFLICTING" }));
     expect(draft.state).toBe("draft");
     expect(shortStatus(draft).label).toBe("Conflicts");
+  });
+});
+
+describe("shortStatus", () => {
+  it("says Draft for a draft whose checks are still running", () => {
+    const lookup = parseResponse(
+      {
+        data: {
+          p0: {
+            pullRequest: {
+              state: "OPEN",
+              isDraft: true,
+              mergeable: "MERGEABLE",
+              commits: { nodes: [{ commit: { statusCheckRollup: { state: "PENDING", contexts: { totalCount: 1 } } } }] },
+            },
+          },
+        },
+      },
+      [{ url: "u" }],
+    ).lookups[0];
+    if (lookup?.outcome !== "found") throw new Error("expected a status");
+    expect(shortStatus(lookup.status).label).toBe("Draft");
   });
 });

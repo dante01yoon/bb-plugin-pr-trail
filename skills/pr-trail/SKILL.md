@@ -43,3 +43,10 @@ another one.
 Status comes from `gh api graphql` on the machine the thread runs on. If
 `list` reports "Status unavailable", `gh` is missing or signed out there; tell
 the user to run `gh auth login` on that machine.
+
+## Status on other hosts
+
+Status comes from github.com, plus any GitHub Enterprise Server hosts the user
+listed in the plugin's "GitHub Enterprise hosts" setting. A PR on any other
+host stays on the list without status, and `list` says the host is not
+allowed. Tell the user about the setting; do not work around it.

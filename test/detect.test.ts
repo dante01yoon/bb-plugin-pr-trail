@@ -42,6 +42,9 @@ describe("runsGhPrCreate", () => {
     "git push -u origin HEAD; gh pr create -B main",
     "gh -R acme/widgets pr create --fill",
     "(gh pr create --fill)",
+    'git commit -m "a" && gh pr create --body "b"',
+    'gh pr create --title "Fix gh pr create parsing" --body "x"',
+    "sh -c \"cd repo && gh pr create --fill\"",
   ])("matches %s", (command) => expect(runsGhPrCreate(command)).toBe(true));
 
   it.each([
@@ -51,6 +54,8 @@ describe("runsGhPrCreate", () => {
     "my-gh pr create",
     "gh pr created",
     "grep 'pr create' notes.md",
+    'echo "next: gh pr create --fill"',
+    "git commit -m 'run gh pr create later'",
   ])("ignores %s", (command) => expect(runsGhPrCreate(command)).toBe(false));
 });
 
@@ -73,6 +78,11 @@ describe("detectCreatedPullRequests", () => {
   it("ignores URLs from commands that do not create a PR", () => {
     expect(detectCreatedPullRequests(item("gh pr view 42 --json url -q .url", URL))).toEqual([]);
     expect(detectCreatedPullRequests(item(`echo ${URL}`, URL))).toEqual([]);
+  });
+
+  it("ignores a quoted mention followed by gh pr view printing a URL", () => {
+    const command = 'echo "remember to gh pr create" && gh pr view 42 --json url -q .url';
+    expect(detectCreatedPullRequests(item(command, URL))).toEqual([]);
   });
 
   it("ignores pull request sub-pages and deduplicates", () => {

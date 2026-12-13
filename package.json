@@ -49,7 +49,11 @@
     "secondaryCategories": [
       "thread-content"
     ],
-    "screenshots": []
+    "screenshots": [
+        "./screenshots/context-card-dark.png",
+        "./screenshots/context-card-light.png",
+        "./screenshots/banner-dark.png"
+      ]
   },
   "dependencies": {
     "zod": "^4.6.5"

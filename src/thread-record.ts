@@ -23,12 +23,20 @@ export const EMPTY_RECORD: ThreadRecord = { cursor: null, prs: [], removed: [] }
 /** Keeps the record well under the 256 KB kv cap. */
 export const MAX_PRS_PER_THREAD = 200;
 
-export function addPr(record: ThreadRecord, url: string, source: PrSource, now: number): ThreadRecord {
+export interface AddResult {
+  record: ThreadRecord;
+  /** True when the URL was not on the list before. */
+  added: boolean;
+}
+
+export function addPr(record: ThreadRecord, url: string, source: PrSource, now: number): AddResult {
+  if (source === "detected" && record.removed.includes(url)) return { record, added: false };
   const removed = source === "manual" ? record.removed.filter((u) => u !== url) : record.removed;
-  if (source === "detected" && record.removed.includes(url)) return record;
-  if (record.prs.some((pr) => pr.url === url)) return { ...record, removed };
+  if (record.prs.some((pr) => pr.url === url)) {
+    return { record: removed.length === record.removed.length ? record : { ...record, removed }, added: false };
+  }
   const prs = [...record.prs, { url, source, addedAt: now }].slice(-MAX_PRS_PER_THREAD);
-  return { ...record, prs, removed };
+  return { record: { ...record, prs, removed }, added: true };
 }
 
 export function removePr(record: ThreadRecord, url: string): ThreadRecord {
@@ -82,9 +90,9 @@ export async function scanEvents(
       const item = commandItem(row);
       if (item) {
         for (const ref of detectCreatedPullRequests(item)) {
-          const before = next;
-          next = addPr(next, ref.url, "detected", now);
-          if (next !== before && next.prs.length > before.prs.length) added.push(ref.url);
+          const result = addPr(next, ref.url, "detected", now);
+          next = result.record;
+          if (result.added) added.push(ref.url);
         }
       }
       if (next.cursor === null || row.seq > next.cursor) next = { ...next, cursor: row.seq };

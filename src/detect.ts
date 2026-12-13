@@ -8,13 +8,39 @@ export interface CommandItem {
   aggregatedOutput?: string | null;
 }
 
-// `gh pr create` as a command word: at the start, or after a shell separator,
-// a subshell, `env`/`time`-style prefixes, or a quote from `bash -lc '...'`.
-const GH_PR_CREATE = /(?:^|[\s;&|('"`])gh\s+(?:-R\s+\S+\s+|--repo[=\s]\S+\s+)?pr\s+create(?=\s|$|['"`);&|])/;
+// `gh pr create` as a command word: at the start, after whitespace, a shell
+// separator or a subshell, or as the script of `bash -c '...'` / `sh -lc "..."`.
+const GH_PR_CREATE = /(?:^|[\s;&|(]|\s-[a-z]*c\s+['"])gh\s+(?:-R\s+\S+\s+|--repo[=\s]\S+\s+)?pr\s+create(?=\s|$|['"`);&|])/;
+/**
+ * Blank out the inside of quoted strings so a mention such as
+ * `echo "then gh pr create"` cannot match, but keep the quoted script of
+ * `sh -c '...'` / `bash -lc "..."`, which the shell does run.
+ */
+function blankQuoted(command: string): string {
+  let out = "";
+  let quote: string | null = null;
+  let keep = false;
+  for (let i = 0; i < command.length; i += 1) {
+    const ch = command[i]!;
+    if (quote === null) {
+      if (ch === "'" || ch === '"') {
+        quote = ch;
+        keep = /(?:^|\s)-[a-z]*c\s+$/.test(command.slice(0, i));
+      }
+      out += ch;
+    } else if (ch === quote && command[i - 1] !== "\\") {
+      quote = null;
+      out += ch;
+    } else {
+      out += keep ? ch : " ";
+    }
+  }
+  return out;
+}
 
 /** True when the command runs `gh pr create`, not when it only mentions it. */
 export function runsGhPrCreate(command: string): boolean {
-  return GH_PR_CREATE.test(command);
+  return GH_PR_CREATE.test(blankQuoted(command));
 }
 
 /**

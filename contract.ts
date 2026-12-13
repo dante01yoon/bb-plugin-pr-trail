@@ -29,6 +29,11 @@ export const threadPrsSchema = z
     prs: z.array(threadPrSchema),
     /** Why status could not be read, such as `gh` missing or signed out. */
     error: z.string().nullable(),
+    /**
+     * True when GitHub PR Status draws the thread environment's own PR, so the
+     * app can skip that one; false when its "Show pull request" setting is off.
+     */
+    dedupeEnvironmentPr: z.boolean(),
   })
   .strict();
 export type ThreadPrs = z.infer<typeof threadPrsSchema>;
@@ -36,6 +41,13 @@ export type ThreadPrs = z.infer<typeof threadPrsSchema>;
 export const rpcContract = defineRpcContract({
   threadPullRequests: {
     experimental_description: "Pull requests each thread opened or registered, with last-known GitHub status, keyed by thread id.",
+    input: z.object({ keys: z.array(z.string().min(1)).min(1).max(MAX_THREAD_KEYS) }).strict(),
+    output: z.record(z.string(), threadPrsSchema),
+    keyTags: (key) => [threadTag(key)],
+  },
+  threadBadges: {
+    experimental_description:
+      "The same lists from stored data and cached status only, for sidebar badges. Never reads GitHub or scans history.",
     input: z.object({ keys: z.array(z.string().min(1)).min(1).max(MAX_THREAD_KEYS) }).strict(),
     output: z.record(z.string(), threadPrsSchema),
     keyTags: (key) => [threadTag(key)],
@@ -52,7 +64,7 @@ export const rpcContract = defineRpcContract({
   },
 });
 
-export const MAX_HOST_REFS = 200;
+import { GRAPHQL_BATCH_SIZE } from "./src/graphql.js";
 
 const hostRefSchema = z
   .object({
@@ -70,7 +82,7 @@ export const hostContract = defineRpcContract({
       .object({
         /** GitHub hostname passed to `gh api --hostname`. */
         hostname: z.string().min(1),
-        refs: z.array(hostRefSchema).min(1).max(MAX_HOST_REFS),
+        refs: z.array(hostRefSchema).min(1).max(GRAPHQL_BATCH_SIZE),
       })
       .strict(),
     output: z.discriminatedUnion("ok", [

@@ -140,6 +140,7 @@ export function parseResponse(body: unknown, refs: readonly Pick<PullRequestRef,
     if (notFound.has(alias) || (alias in data && error === null)) return { outcome: "missing" };
     return null;
   });
-  if (!data && error === null) error = "GitHub returned no data";
+  // REST-style failures (bad credentials, a secondary rate limit) carry a top-level message instead of `errors`.
+  if (!data && error === null) error = typeof root?.message === "string" ? root.message : "GitHub returned no data";
   return { lookups, rateLimit, error };
 }
