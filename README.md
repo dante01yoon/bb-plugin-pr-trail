@@ -2,6 +2,8 @@
 
 # PR Trail
 
+[![CI](https://github.com/dante01yoon/bb-plugin-pr-trail/actions/workflows/ci.yml/badge.svg)](https://github.com/dante01yoon/bb-plugin-pr-trail/actions/workflows/ci.yml)
+
 A [bb](https://getbb.app) plugin that lists every GitHub pull request a thread opened, with live status, beside the conversation.
 
 Agents open PRs in the repo they started in, in scratch worktrees, in a second repository halfway through a task. bb's built-in GitHub PR Status covers the branch checked out in the thread's environment. PR Trail covers the rest: one list per thread, wherever the PRs live.
