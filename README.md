@@ -61,6 +61,11 @@ Agents get a `pr_trail_add` tool and a skill that tells them when to call it. Ev
 - **thread-prs** works from environment branches and PRs linked through Focus Board. PR Trail works from what the thread actually ran, plus explicit registration.
 - **session-mrs** also reads `gh pr create` from the event log and covers GitLab too. PR Trail scans incrementally instead of rereading history on every idle, runs `gh` on the thread's machine rather than the server's, uses a stricter detection rule, and lets agents register PRs made by other means.
 
+## Troubleshooting
+
+- **Status unavailable: gh is not installed** means the thread's machine has no `gh` on its PATH.
+- **A PR is missing from the list.** Only successful `gh pr create` runs are detected. Register others with `bb pr-trail add <url>`.
+
 ## Development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
