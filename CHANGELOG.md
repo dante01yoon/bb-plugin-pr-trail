@@ -2,6 +2,10 @@
 
 All notable changes to PR Trail. Versions follow [semver](https://semver.org).
 
+## 0.1.1 — 2026-12-14
+
+- Fix marketplace install: the app imported the SDK's root entry at runtime, which is a devDependency and is not available when bb builds an installed plugin's frontend. The app now imports SDK types only, and a test fails if the app bundle imports anything the host does not provide.
+
 ## 0.1.0 — 2026-12-13
 
 First release.

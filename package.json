@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-pr-trail",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shows every GitHub pull request a bb thread opened, with live checks, review and merge status.",
   "type": "module",
   "license": "MIT",

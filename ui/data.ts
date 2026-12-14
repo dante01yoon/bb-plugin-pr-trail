@@ -1,4 +1,4 @@
-import { defineRpcContract, type StandardSchemaV1 } from "@get-bb/plugin-sdk";
+import type { PluginRpcContract, StandardSchemaV1 } from "@get-bb/plugin-sdk/app";
 import { experimental_useRpcKeyedQuery as useRpcKeyedQuery } from "@get-bb/plugin-sdk/app";
 import { useMemo } from "react";
 import type { ThreadPr, ThreadPrs } from "../contract";
@@ -39,9 +39,9 @@ const rowsOutput: StandardSchemaV1<Record<string, EnvironmentRow>> = {
         : { issues: [{ message: "expected a record" }] },
   },
 };
-const environmentPrContract = defineRpcContract({
-  pullRequests: { input: keysInput, output: rowsOutput, keyTags: (key) => [`environment:${key}`] },
-});
+const environmentPrContract = {
+  pullRequests: { input: keysInput, output: rowsOutput, keyTags: (key: string) => [`environment:${key}`] },
+} satisfies PluginRpcContract;
 
 function useEnvironmentPrUrl(environmentId: string | null): string | null {
   const { data } = useRpcKeyedQuery({
